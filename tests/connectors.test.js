@@ -6,7 +6,11 @@ import {
   reconstructOpenAlexAbstract
 } from '../server/connectors/normalize.js';
 import { parseFeedXml } from '../server/connectors/rss.js';
-import { fetchColumnArticles, searchJournals } from '../server/connectors/index.js';
+import {
+  fetchColumnArticles,
+  searchArticlesDirect,
+  searchJournals
+} from '../server/connectors/index.js';
 
 test('normalizeDoi e makeExternalKey unificam DOI com URL e DOI puro', () => {
   const k1 = makeExternalKey({ doi: 'https://doi.org/10.1080/07481187.2026.1234' });
@@ -178,4 +182,80 @@ test('fetchColumnArticles suporta pasta do Semantic Scholar com pdf_url', async 
   assert.equal(res.items.length, 1);
   assert.equal(res.items[0].pdf_url, 'https://example.org/article.pdf');
   assert.equal(res.errors.length, 0);
+});
+
+test('searchArticlesDirect consulta DOAJ, PsyArXiv e arXiv e ordena do mais recente para o mais antigo', async () => {
+  const mockFetch = async (url) => {
+    if (url.includes('doaj.org/api/search/articles')) {
+      return {
+        ok: true,
+        json: async () => ({
+          results: [
+            {
+              bibjson: {
+                title: 'DOAJ Grief Article',
+                year: '2026',
+                month: 'December',
+                abstract: 'Open access grief paper.',
+                author: [{ name: 'Joao Lima' }],
+                journal: { title: 'Open Psychology' },
+                identifier: [{ type: 'doi', id: '10.5555/doaj.1' }],
+                link: [{ type: 'fulltext', content_type: 'PDF', url: 'https://doaj.example/grief.pdf' }]
+              }
+            }
+          ]
+        })
+      };
+    }
+    if (url.includes('api.osf.io/v2/preprints')) {
+      return {
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: 'abc123',
+              attributes: {
+                title: 'PsyArXiv Recent Preprint',
+                description: 'Preprint abstract.',
+                date_published: '2026-12-12T10:00:00Z'
+              },
+              links: { html: 'https://osf.io/preprints/psyarxiv/abc123' }
+            }
+          ]
+        })
+      };
+    }
+    if (url.includes('export.arxiv.org/api/query')) {
+      return {
+        ok: true,
+        text: async () => `<?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <entry>
+            <id>http://arxiv.org/abs/2611.00001v1</id>
+            <published>2026-11-15T12:00:00Z</published>
+            <title>arXiv Cognitive Study</title>
+            <summary>Summary from arXiv.</summary>
+            <author><name>Maria Costa</name></author>
+            <link rel="alternate" href="http://arxiv.org/abs/2611.00001v1"/>
+            <link title="pdf" type="application/pdf" href="http://arxiv.org/pdf/2611.00001v1"/>
+          </entry>
+        </feed>`
+      };
+    }
+    throw new Error(`URL inesperada: ${url}`);
+  };
+
+  const res = await searchArticlesDirect('grief', {
+    sources: ['doaj', 'psyarxiv', 'arxiv'],
+    fetchImpl: mockFetch
+  });
+
+  assert.equal(res.errors.length, 0);
+  assert.equal(res.items.length, 3);
+  assert.equal(res.items[0].source_name, 'PsyArXiv');
+  assert.equal(res.items[0].published_at, '2026-12-12');
+  assert.equal(res.items[1].source_name, 'DOAJ');
+  assert.equal(res.items[1].published_at, '2026-12-01');
+  assert.equal(res.items[2].source_name, 'arXiv');
+  assert.equal(res.items[2].published_at, '2026-11-15');
 });

@@ -6,7 +6,12 @@ import {
 } from './openalex.js';
 import { fetchCrossrefByIssn, fetchCrossrefByTopic } from './crossref.js';
 import { fetchPubMedByTopic } from './pubmed.js';
+import { fetchDoajByTopic } from './doaj.js';
+import { fetchPsyArXivByTopic } from './psyarxiv.js';
+import { fetchArxivByTopic } from './arxiv.js';
 import { fetchSemanticScholarFolder } from './semanticScholar.js';
+
+export const TOPIC_SOURCES = ['openalex', 'crossref', 'pubmed', 'doaj', 'psyarxiv', 'arxiv'];
 
 function mergeArticles(lists) {
   const byKey = new Map();
@@ -115,6 +120,24 @@ export async function fetchColumnArticles(column, { fetchImpl = fetch } = {}) {
         promise: fetchPubMedByTopic(query, { fetchImpl })
       });
     }
+    if (sources.includes('doaj')) {
+      tasks.push({
+        name: 'DOAJ',
+        promise: fetchDoajByTopic(query, { fetchImpl })
+      });
+    }
+    if (sources.includes('psyarxiv')) {
+      tasks.push({
+        name: 'PsyArXiv',
+        promise: fetchPsyArXivByTopic(query, { fetchImpl })
+      });
+    }
+    if (sources.includes('arxiv')) {
+      tasks.push({
+        name: 'arXiv',
+        promise: fetchArxivByTopic(query, { fetchImpl })
+      });
+    }
   }
 
   const settled = await Promise.allSettled(tasks.map((t) => t.promise));
@@ -138,7 +161,7 @@ export async function fetchColumnArticles(column, { fetchImpl = fetch } = {}) {
 export async function searchArticlesDirect(
   query,
   {
-    sources = ['openalex', 'crossref', 'pubmed'],
+    sources = ['openalex', 'crossref', 'pubmed', 'doaj', 'psyarxiv', 'arxiv'],
     limit = 20,
     extraQueries = [],
     fetchImpl = fetch
@@ -151,9 +174,9 @@ export async function searchArticlesDirect(
 
   const normalizedSources = (Array.isArray(sources) ? sources : [])
     .map((s) => String(s || '').trim().toLowerCase())
-    .filter((s) => ['openalex', 'crossref', 'pubmed'].includes(s));
+    .filter((s) => TOPIC_SOURCES.includes(s));
   const activeSources =
-    normalizedSources.length > 0 ? normalizedSources : ['openalex', 'crossref', 'pubmed'];
+    normalizedSources.length > 0 ? normalizedSources : TOPIC_SOURCES;
 
   const queries = [mainQuery];
   for (const extra of extraQueries || []) {
@@ -181,6 +204,24 @@ export async function searchArticlesDirect(
       tasks.push({
         name: 'PubMed',
         promise: fetchPubMedByTopic(q, { limit, fetchImpl })
+      });
+    }
+    if (activeSources.includes('doaj')) {
+      tasks.push({
+        name: 'DOAJ',
+        promise: fetchDoajByTopic(q, { limit, fetchImpl })
+      });
+    }
+    if (activeSources.includes('psyarxiv')) {
+      tasks.push({
+        name: 'PsyArXiv',
+        promise: fetchPsyArXivByTopic(q, { limit, fetchImpl })
+      });
+    }
+    if (activeSources.includes('arxiv')) {
+      tasks.push({
+        name: 'arXiv',
+        promise: fetchArxivByTopic(q, { limit, fetchImpl })
       });
     }
   }

@@ -81,7 +81,12 @@ export const api = {
     request(`/api/articles/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   translateArticle: (id) => enqueueTranslation(id),
   translateText: (text) => enqueueTextTranslation(text),
-  searchArticles: ({ q, sources = ['openalex', 'crossref', 'pubmed'], translateQuery = true, limit = 20 }) => {
+  searchArticles: ({
+    q,
+    sources = ['openalex', 'crossref', 'pubmed', 'doaj', 'psyarxiv', 'arxiv'],
+    translateQuery = true,
+    limit = 20
+  }) => {
     const params = new URLSearchParams({
       q: String(q || '').trim(),
       sources: sources.join(','),

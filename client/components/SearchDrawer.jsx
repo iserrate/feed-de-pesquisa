@@ -6,12 +6,15 @@ import ArticleCard from './ArticleCard.jsx';
 const AVAILABLE_SOURCES = [
   { id: 'openalex', label: 'OpenAlex' },
   { id: 'crossref', label: 'Crossref' },
-  { id: 'pubmed', label: 'PubMed' }
+  { id: 'pubmed', label: 'PubMed' },
+  { id: 'doaj', label: 'DOAJ' },
+  { id: 'psyarxiv', label: 'PsyArXiv' },
+  { id: 'arxiv', label: 'arXiv' }
 ];
 
 export default function SearchDrawer({ onClose, onCopyMarkdown, onPinAsColumn }) {
   const [query, setQuery] = useState('');
-  const [sources, setSources] = useState(['openalex', 'crossref', 'pubmed']);
+  const [sources, setSources] = useState(['openalex', 'crossref', 'pubmed', 'doaj', 'psyarxiv', 'arxiv']);
   const [translateQuery, setTranslateQuery] = useState(true);
   const [loading, setLoading] = useState(false);
   const [pinning, setPinning] = useState(false);

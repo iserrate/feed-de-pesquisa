@@ -4,7 +4,8 @@ import express from 'express';
 import {
   fetchColumnArticles as defaultFetchColumnArticles,
   searchArticlesDirect as defaultSearchArticlesDirect,
-  searchJournals as defaultSearchJournals
+  searchJournals as defaultSearchJournals,
+  TOPIC_SOURCES
 } from './connectors/index.js';
 import {
   translateToEnglish as defaultTranslateToEnglish,
@@ -167,12 +168,12 @@ export function createApp({
       return res.status(400).json({ error: 'Informe um termo para pesquisar.' });
     }
 
-    const rawSources = String(req.query.sources || 'openalex,crossref,pubmed');
+    const rawSources = String(req.query.sources || TOPIC_SOURCES.join(','));
     const sources = rawSources
       .split(',')
       .map((s) => s.trim().toLowerCase())
-      .filter((s) => ['openalex', 'crossref', 'pubmed'].includes(s));
-    const activeSources = sources.length > 0 ? sources : ['openalex', 'crossref', 'pubmed'];
+      .filter((s) => TOPIC_SOURCES.includes(s));
+    const activeSources = sources.length > 0 ? sources : TOPIC_SOURCES;
 
     const limitNum = Number(req.query.limit || 20);
     const limit = Number.isFinite(limitNum) ? Math.min(40, Math.max(5, Math.round(limitNum))) : 20;
