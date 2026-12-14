@@ -2,6 +2,15 @@ import React, { useState } from 'react';
 import { BookOpen, Rss, Search, Sparkles, X } from 'lucide-react';
 import { api } from '../api.js';
 
+const TOPIC_SOURCE_OPTIONS = [
+  { id: 'openalex', label: 'OpenAlex' },
+  { id: 'crossref', label: 'Crossref' },
+  { id: 'pubmed', label: 'PubMed' },
+  { id: 'doaj', label: 'DOAJ' },
+  { id: 'psyarxiv', label: 'PsyArXiv' },
+  { id: 'arxiv', label: 'arXiv' }
+];
+
 export default function AddColumnModal({ onClose, onCreated }) {
   const [tab, setTab] = useState('topic'); // 'topic' | 'journal' | 'rss' | 'semantic'
   const [title, setTitle] = useState('');
@@ -9,7 +18,10 @@ export default function AddColumnModal({ onClose, onCreated }) {
   const [sources, setSources] = useState({
     openalex: true,
     crossref: true,
-    pubmed: true
+    pubmed: true,
+    doaj: true,
+    psyarxiv: true,
+    arxiv: false
   });
 
   const [journalSearch, setJournalSearch] = useState('');
@@ -186,20 +198,16 @@ export default function AddColumnModal({ onClose, onCreated }) {
                 <div className="field-label">
                   <span>Fontes acadêmicas</span>
                   <div className="checkbox-row">
-                    {['openalex', 'crossref', 'pubmed'].map((src) => (
-                      <label key={src} className="checkbox-item">
+                    {TOPIC_SOURCE_OPTIONS.map((src) => (
+                      <label key={src.id} className="checkbox-item">
                         <input
                           type="checkbox"
-                          checked={sources[src]}
+                          checked={sources[src.id]}
                           onChange={(e) =>
-                            setSources((prev) => ({ ...prev, [src]: e.target.checked }))
+                            setSources((prev) => ({ ...prev, [src.id]: e.target.checked }))
                           }
                         />
-                        {src === 'openalex'
-                          ? 'OpenAlex'
-                          : src === 'crossref'
-                            ? 'Crossref'
-                            : 'PubMed'}
+                        {src.label}
                       </label>
                     ))}
                   </div>

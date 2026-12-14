@@ -8,8 +8,9 @@ Aplicação web local em colunas estilo **TweetDeck** para acompanhar artigos ci
 
 ## Principais Recursos
 - **Layout em colunas lado a lado (dark mode editorial):** tipografia *Plus Jakarta Sans* + *Inter*, colunas independentes com faixa de cor por tipo de fonte e barra lateral limpa.
+- **Pesquisa Direta nas Bases (`Pesquisar` ou `Ctrl+K`):** pesquise qualquer assunto sob demanda direto em **OpenAlex**, **Crossref**, **PubMed**, **DOAJ**, **PsyArXiv** e **arXiv**, com expansão opcional automática para inglês, resultados deduplicados e ordenados **do mais recente para o mais antigo**, filtro de PDF e botão **Fixar coluna**.
 - **4 tipos de coluna (`+ Nova Coluna`):**
-  1. **Assunto / Termos:** busca artigos recentes no **OpenAlex**, **Crossref** e **PubMed**.
+  1. **Assunto / Termos:** busca artigos recentes no **OpenAlex**, **Crossref**, **PubMed**, **DOAJ**, **PsyArXiv** e **arXiv**.
   2. **Revista Científica:** busca revistas pelo nome (autocomplete OpenAlex) e monitora publicações via **ISSN** (funciona mesmo quando o site da editora bloqueia RSS).
   3. **Semantic Scholar:** cole o link de uma pasta compartilhada do Semantic Scholar para receber recomendações personalizadas automaticamente.
   4. **Link RSS / Atom:** cole o link direto do feed RSS/Atom de qualquer periódico ou site acadêmico.
@@ -26,7 +27,7 @@ Aplicação web local em colunas estilo **TweetDeck** para acompanhar artigos ci
 
 ## Instalação e Uso
 ```bash
-git clone https://github.com/serrategaludo/feed-de-pesquisa.git
+git clone https://github.com/iserrate/feed-de-pesquisa.git
 cd feed-de-pesquisa
 npm install
 npm run build
@@ -48,12 +49,12 @@ No Windows, você também pode iniciar com um duplo clique em **`Iniciar Feed de
 ## Estrutura do Projeto
 ```text
 ├── client/                  # Frontend React + Vite (estilo TweetDeck)
-│   ├── components/          # Sidebar, Column, ArticleCard, AddColumnModal, SavedDrawer
+│   ├── components/          # Sidebar, Column, ArticleCard, AddColumnModal, SavedDrawer, SearchDrawer
 │   ├── api.js               # Cliente HTTP + fila de tradução
 │   ├── App.jsx              # Estado principal e auto-refresh
 │   └── styles.css           # Tema escuro editorial
 ├── server/                  # Backend Node.js 24 + Express + node:sqlite
-│   ├── connectors/          # OpenAlex, Crossref, PubMed, RSS/Atom, Semantic Scholar
+│   ├── connectors/          # OpenAlex, Crossref, PubMed, DOAJ, PsyArXiv, arXiv, RSS/Atom, Semantic Scholar
 │   ├── app.js               # Rotas REST + servir build estático
 │   ├── db.js                # Schema SQLite e persistência
 │   ├── translate.js         # Tradução PT-BR com chunking
