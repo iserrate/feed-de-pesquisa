@@ -53,14 +53,22 @@ export default function ArticleCard({
         if (requestedRef.current) return;
         requestedRef.current = true;
         setTranslating(true);
-        api
-          .translateArticle(article.id)
-          .then((res) => {
+        const promise = article.id
+          ? api.translateArticle(article.id).then((res) => ({
+              pt: res?.article?.abstract_pt || '',
+              updated: res?.article
+            }))
+          : api.translateText(article.abstract).then((res) => ({
+              pt: res?.translated || '',
+              updated: null
+            }));
+
+        promise
+          .then(({ pt, updated }) => {
             if (cancelled) return;
-            const pt = res?.article?.abstract_pt || '';
             if (pt) {
               setLocalPt(pt);
-              onTranslated?.(res.article);
+              if (updated) onTranslated?.(updated);
             }
           })
           .catch(() => {
@@ -118,7 +126,7 @@ export default function ArticleCard({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => {
-          if (!article.is_read) onToggleRead(article, true);
+          if (onToggleRead && !article.is_read) onToggleRead(article, true);
         }}
       >
         {article.title}
@@ -196,24 +204,28 @@ export default function ArticleCard({
           </a>
         )}
 
-        <button
-          type="button"
-          className={`card-action-btn ${article.is_saved ? 'saved' : ''}`}
-          onClick={() => onToggleSave(article)}
-          title={article.is_saved ? 'Remover dos salvos' : 'Salvar artigo'}
-        >
-          <Bookmark size={12} fill={article.is_saved ? 'currentColor' : 'none'} />
-          {article.is_saved ? 'Salvo' : 'Salvar'}
-        </button>
+        {onToggleSave && (
+          <button
+            type="button"
+            className={`card-action-btn ${article.is_saved ? 'saved' : ''}`}
+            onClick={() => onToggleSave(article)}
+            title={article.is_saved ? 'Remover dos salvos' : 'Salvar artigo'}
+          >
+            <Bookmark size={12} fill={article.is_saved ? 'currentColor' : 'none'} />
+            {article.is_saved ? 'Salvo' : 'Salvar'}
+          </button>
+        )}
 
-        <button
-          type="button"
-          className="card-action-btn icon-only"
-          onClick={() => onToggleRead(article, !article.is_read)}
-          title={article.is_read ? 'Marcar como não lido' : 'Marcar como lido'}
-        >
-          <Check size={13} />
-        </button>
+        {onToggleRead && (
+          <button
+            type="button"
+            className="card-action-btn icon-only"
+            onClick={() => onToggleRead(article, !article.is_read)}
+            title={article.is_read ? 'Marcar como não lido' : 'Marcar como lido'}
+          >
+            <Check size={13} />
+          </button>
+        )}
 
         <button
           type="button"

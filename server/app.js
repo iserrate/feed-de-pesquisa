@@ -3,15 +3,21 @@ import path from 'node:path';
 import express from 'express';
 import {
   fetchColumnArticles as defaultFetchColumnArticles,
+  searchArticlesDirect as defaultSearchArticlesDirect,
   searchJournals as defaultSearchJournals
 } from './connectors/index.js';
-import { translateToPortuguese as defaultTranslateToPortuguese } from './translate.js';
+import {
+  translateToEnglish as defaultTranslateToEnglish,
+  translateToPortuguese as defaultTranslateToPortuguese
+} from './translate.js';
 
 export function createApp({
   db,
   fetchColumnArticles = defaultFetchColumnArticles,
+  searchArticlesDirect = defaultSearchArticlesDirect,
   searchJournals = defaultSearchJournals,
   translateToPortuguese = defaultTranslateToPortuguese,
+  translateToEnglish = defaultTranslateToEnglish,
   staticDir = null
 }) {
   const app = express();
@@ -152,6 +158,66 @@ export function createApp({
       return res.json({ article: updated, cached: false });
     } catch (err) {
       return res.status(502).json({ error: err?.message || 'Erro ao traduzir resumo.' });
+    }
+  });
+
+  app.get('/api/search', async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) {
+      return res.status(400).json({ error: 'Informe um termo para pesquisar.' });
+    }
+
+    const rawSources = String(req.query.sources || 'openalex,crossref,pubmed');
+    const sources = rawSources
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => ['openalex', 'crossref', 'pubmed'].includes(s));
+    const activeSources = sources.length > 0 ? sources : ['openalex', 'crossref', 'pubmed'];
+
+    const limitNum = Number(req.query.limit || 20);
+    const limit = Number.isFinite(limitNum) ? Math.min(40, Math.max(5, Math.round(limitNum))) : 20;
+
+    const shouldTranslate = String(req.query.translateQuery ?? '1') !== '0';
+    let translatedQuery = '';
+    if (shouldTranslate) {
+      try {
+        const en = await translateToEnglish(q);
+        if (en && en.trim().toLowerCase() !== q.toLowerCase()) {
+          translatedQuery = en.trim();
+        }
+      } catch {
+        // segue apenas com o termo original se a tradução falhar
+      }
+    }
+
+    try {
+      const { items, errors } = await searchArticlesDirect(q, {
+        sources: activeSources,
+        limit,
+        extraQueries: translatedQuery ? [translatedQuery] : []
+      });
+      return res.json({
+        query: q,
+        translatedQuery,
+        sources: activeSources,
+        items,
+        total: items.length,
+        errors,
+        searchedAt: new Date().toISOString()
+      });
+    } catch (err) {
+      return res.status(502).json({ error: err?.message || 'Erro ao pesquisar nas bases de dados.' });
+    }
+  });
+
+  app.post('/api/translate', async (req, res) => {
+    const text = String(req.body?.text || '').trim();
+    if (!text) return res.json({ translated: '' });
+    try {
+      const translated = await translateToPortuguese(text);
+      return res.json({ translated });
+    } catch (err) {
+      return res.status(502).json({ error: err?.message || 'Erro ao traduzir texto.' });
     }
   });
 

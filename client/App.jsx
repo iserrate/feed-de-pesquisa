@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { api } from './api.js';
 import Sidebar from './components/Sidebar.jsx';
 import Column from './components/Column.jsx';
 import AddColumnModal from './components/AddColumnModal.jsx';
 import SavedDrawer from './components/SavedDrawer.jsx';
+import SearchDrawer from './components/SearchDrawer.jsx';
 
 function formatTime(iso) {
   if (!iso) return 'ainda não atualizado';
@@ -36,6 +37,7 @@ export default function App() {
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showSavedDrawer, setShowSavedDrawer] = useState(false);
+  const [showSearchDrawer, setShowSearchDrawer] = useState(false);
   const [toast, setToast] = useState('');
 
   const columnRefs = useRef({});
@@ -116,6 +118,18 @@ export default function App() {
       active = false;
     };
   }, [handleRefreshAll, loadSaved, showToast]);
+
+  // Atalho Ctrl+K para abrir pesquisa direta
+  useEffect(() => {
+    function handleShortcut(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowSearchDrawer(true);
+      }
+    }
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
 
   // Auto-atualização periódica enquanto a página está aberta
   useEffect(() => {
@@ -289,6 +303,7 @@ export default function App() {
         isRefreshingAll={isRefreshingAll}
         autoRefreshMinutes={autoRefreshMinutes}
         onOpenAddModal={() => setShowAddModal(true)}
+        onOpenSearch={() => setShowSearchDrawer(true)}
         onOpenSaved={() => setShowSavedDrawer(true)}
         onRefreshAll={() => handleRefreshAll({ silent: false })}
         onChangeAutoRefresh={handleChangeAutoRefresh}
@@ -313,6 +328,14 @@ export default function App() {
                 ? 'Atualizando colunas...'
                 : `Última atualização: ${formatTime(lastUpdatedAt)}`}
             </span>
+            <button
+              type="button"
+              className="statusbar-search-btn"
+              onClick={() => setShowSearchDrawer(true)}
+              title="Pesquisar artigos diretamente nas bases (Ctrl+K)"
+            >
+              <Search size={14} /> Pesquisar
+            </button>
             <button
               type="button"
               className="statusbar-add-btn"
@@ -371,6 +394,14 @@ export default function App() {
           onToggleSave={handleToggleSave}
           onToggleRead={handleToggleRead}
           onCopyMarkdown={handleCopyMarkdown}
+        />
+      )}
+
+      {showSearchDrawer && (
+        <SearchDrawer
+          onClose={() => setShowSearchDrawer(false)}
+          onCopyMarkdown={handleCopyMarkdown}
+          onPinAsColumn={handleColumnCreated}
         />
       )}
 

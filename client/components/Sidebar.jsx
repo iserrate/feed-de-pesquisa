@@ -15,6 +15,7 @@ export default function Sidebar({
   isRefreshingAll,
   autoRefreshMinutes,
   onOpenAddModal,
+  onOpenSearch,
   onOpenSaved,
   onRefreshAll,
   onChangeAutoRefresh,
@@ -33,6 +34,15 @@ export default function Sidebar({
         onClick={onOpenAddModal}
       >
         <Plus size={19} />
+      </button>
+
+      <button
+        type="button"
+        className="sidebar-btn"
+        title="Pesquisa direta nas bases (Ctrl+K)"
+        onClick={onOpenSearch}
+      >
+        <Search size={18} />
       </button>
 
       <button

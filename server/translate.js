@@ -27,7 +27,7 @@ function splitIntoChunks(text, maxLen = 1400) {
   return chunks;
 }
 
-export async function translateToPortuguese(text, { fetchImpl = fetch } = {}) {
+async function translateText(text, targetLang, { fetchImpl = fetch } = {}) {
   const clean = String(text || '').trim();
   if (!clean) return '';
 
@@ -38,7 +38,7 @@ export async function translateToPortuguese(text, { fetchImpl = fetch } = {}) {
     const params = new URLSearchParams({
       client: 'gtx',
       sl: 'auto',
-      tl: 'pt',
+      tl: targetLang,
       dt: 't',
       q: chunk
     });
@@ -59,4 +59,12 @@ export async function translateToPortuguese(text, { fetchImpl = fetch } = {}) {
   }
 
   return translatedChunks.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+export async function translateToPortuguese(text, opts = {}) {
+  return translateText(text, 'pt', opts);
+}
+
+export async function translateToEnglish(text, opts = {}) {
+  return translateText(text, 'en', opts);
 }

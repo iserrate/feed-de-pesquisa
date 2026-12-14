@@ -176,3 +176,70 @@ test('API traduz resumo e salva em cache no banco', async () => {
     await new Promise((resolve) => server.close(() => { db.close(); resolve(); }));
   }
 });
+
+test('API pesquisa diretamente nas bases e ordena do mais recente para o mais antigo', async () => {
+  let receivedArgs = null;
+  const db = createDb(':memory:');
+  const app = createApp({
+    db,
+    translateToEnglish: async (q) => (q === 'luto no final de ano' ? 'holiday grief' : q),
+    translateToPortuguese: async (t) => `PT:${t}`,
+    searchArticlesDirect: async (q, opts) => {
+      receivedArgs = { q, ...opts };
+      return {
+        items: [
+          {
+            external_key: 'doi:10.1000/newest',
+            title: 'Newest Holiday Grief Study',
+            published_at: '2026-12-10',
+            url: 'https://doi.org/10.1000/newest',
+            doi: '10.1000/newest',
+            source_name: 'OpenAlex'
+          },
+          {
+            external_key: 'doi:10.1000/older',
+            title: 'Older Grief Study',
+            published_at: '2025-12-01',
+            url: 'https://doi.org/10.1000/older',
+            doi: '10.1000/older',
+            source_name: 'PubMed'
+          }
+        ],
+        errors: []
+      };
+    }
+  });
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    const emptyRes = await fetch(`${baseUrl}/api/search?q=`);
+    assert.equal(emptyRes.status, 400);
+
+    const res = await fetch(
+      `${baseUrl}/api/search?q=${encodeURIComponent('luto no final de ano')}&sources=openalex,pubmed&translateQuery=1`
+    );
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.query, 'luto no final de ano');
+    assert.equal(data.translatedQuery, 'holiday grief');
+    assert.deepEqual(receivedArgs.sources, ['openalex', 'pubmed']);
+    assert.deepEqual(receivedArgs.extraQueries, ['holiday grief']);
+    assert.equal(data.total, 2);
+    assert.equal(data.items[0].published_at, '2026-12-10');
+    assert.equal(data.items[1].published_at, '2025-12-01');
+
+    const trRes = await fetch(`${baseUrl}/api/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Holiday grief abstract' })
+    });
+    assert.equal(trRes.status, 200);
+    const trData = await trRes.json();
+    assert.equal(trData.translated, 'PT:Holiday grief abstract');
+  } finally {
+    await new Promise((resolve) => server.close(() => { db.close(); resolve(); }));
+  }
+});

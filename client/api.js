@@ -40,6 +40,30 @@ function enqueueTranslation(id) {
   return promise;
 }
 
+const textTranslateQueue = [];
+let activeTextTranslations = 0;
+
+function pumpTextTranslateQueue() {
+  while (activeTextTranslations < 2 && textTranslateQueue.length > 0) {
+    const job = textTranslateQueue.shift();
+    activeTextTranslations += 1;
+    request('/api/translate', { method: 'POST', body: JSON.stringify({ text: job.text }) })
+      .then((data) => job.resolve(data))
+      .catch((err) => job.reject(err))
+      .finally(() => {
+        activeTextTranslations -= 1;
+        pumpTextTranslateQueue();
+      });
+  }
+}
+
+function enqueueTextTranslation(text) {
+  return new Promise((resolve, reject) => {
+    textTranslateQueue.push({ text, resolve, reject });
+    pumpTextTranslateQueue();
+  });
+}
+
 export const api = {
   getColumns: () => request('/api/columns'),
   createColumn: (payload) =>
@@ -56,6 +80,16 @@ export const api = {
   updateArticle: (id, payload) =>
     request(`/api/articles/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   translateArticle: (id) => enqueueTranslation(id),
+  translateText: (text) => enqueueTextTranslation(text),
+  searchArticles: ({ q, sources = ['openalex', 'crossref', 'pubmed'], translateQuery = true, limit = 20 }) => {
+    const params = new URLSearchParams({
+      q: String(q || '').trim(),
+      sources: sources.join(','),
+      translateQuery: translateQuery ? '1' : '0',
+      limit: String(limit)
+    });
+    return request(`/api/search?${params.toString()}`);
+  },
   searchJournals: (q) =>
     request(`/api/journals/search?q=${encodeURIComponent(q)}`),
   updateSettings: (payload) =>

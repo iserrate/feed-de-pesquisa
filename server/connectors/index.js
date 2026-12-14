@@ -135,6 +135,74 @@ export async function fetchColumnArticles(column, { fetchImpl = fetch } = {}) {
   };
 }
 
+export async function searchArticlesDirect(
+  query,
+  {
+    sources = ['openalex', 'crossref', 'pubmed'],
+    limit = 20,
+    extraQueries = [],
+    fetchImpl = fetch
+  } = {}
+) {
+  const mainQuery = String(query || '').trim();
+  if (!mainQuery) {
+    return { items: [], errors: ['Termo de busca vazio.'] };
+  }
+
+  const normalizedSources = (Array.isArray(sources) ? sources : [])
+    .map((s) => String(s || '').trim().toLowerCase())
+    .filter((s) => ['openalex', 'crossref', 'pubmed'].includes(s));
+  const activeSources =
+    normalizedSources.length > 0 ? normalizedSources : ['openalex', 'crossref', 'pubmed'];
+
+  const queries = [mainQuery];
+  for (const extra of extraQueries || []) {
+    const cleaned = String(extra || '').trim();
+    if (cleaned && !queries.some((q) => q.toLowerCase() === cleaned.toLowerCase())) {
+      queries.push(cleaned);
+    }
+  }
+
+  const tasks = [];
+  for (const q of queries) {
+    if (activeSources.includes('openalex')) {
+      tasks.push({
+        name: 'OpenAlex',
+        promise: fetchOpenAlexByTopic(q, { limit, fetchImpl })
+      });
+    }
+    if (activeSources.includes('crossref')) {
+      tasks.push({
+        name: 'Crossref',
+        promise: fetchCrossrefByTopic(q, { limit, fetchImpl })
+      });
+    }
+    if (activeSources.includes('pubmed')) {
+      tasks.push({
+        name: 'PubMed',
+        promise: fetchPubMedByTopic(q, { limit, fetchImpl })
+      });
+    }
+  }
+
+  const settled = await Promise.allSettled(tasks.map((t) => t.promise));
+  const lists = [];
+  const errors = [];
+
+  settled.forEach((result, i) => {
+    if (result.status === 'fulfilled') {
+      lists.push(result.value);
+    } else {
+      errors.push(`${tasks[i].name}: ${result.reason?.message || 'erro desconhecido'}`);
+    }
+  });
+
+  return {
+    items: mergeArticles(lists),
+    errors
+  };
+}
+
 export async function searchJournals(query, { fetchImpl = fetch } = {}) {
   return searchOpenAlexJournals(query, { fetchImpl });
 }
